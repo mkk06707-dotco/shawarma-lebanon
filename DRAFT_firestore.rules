@@ -1,0 +1,222 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mkk06707@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidRestaurantInfo(data) {
+      return data.keys().hasAll([
+          'name', 'category', 'address', 'phone', 'whatsapp',
+          'openingHours', 'rating', 'reviewCount', 'services', 'lat', 'lng', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'category', 'address', 'phone', 'whatsapp',
+          'openingHours', 'rating', 'reviewCount', 'services', 'lat', 'lng', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 120 &&
+        data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 25 &&
+        data.phone.matches('^[0-9+\\-\\s]+$') &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 25 &&
+        data.whatsapp.matches('^[0-9]+$') &&
+        data.openingHours is string && data.openingHours.size() >= 2 && data.openingHours.size() <= 160 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 1000000 &&
+        data.services is list && data.services.size() >= 1 && data.services.size() <= 10 &&
+        data.services[0] is string && data.services[0].size() <= 100 &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'nameAr', 'descriptionAr', 'category', 'price',
+          'imageUrl', 'featured', 'available', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'nameAr', 'descriptionAr', 'category', 'price',
+          'imageUrl', 'featured', 'available', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 120 &&
+        data.descriptionAr is string && data.descriptionAr.size() >= 2 && data.descriptionAr.size() <= 450 &&
+        data.category in ['shawarma', 'pizza', 'pasta', 'sandwiches', 'lebanese', 'drinks'] &&
+        data.price is number && data.price >= 0 && data.price <= 100000 &&
+        data.imageUrl is string && data.imageUrl.size() <= 350000 &&
+        data.featured is bool &&
+        data.available is bool &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'customerName', 'customerPhone', 'deliveryAddress', 'serviceType',
+          'notes', 'items', 'totalPrice', 'hasUnpricedItems', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'customerName', 'customerPhone', 'deliveryAddress', 'serviceType',
+          'notes', 'items', 'totalPrice', 'hasUnpricedItems', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 8 && data.customerPhone.size() <= 25 &&
+        data.customerPhone.matches('^[0-9+\\-\\s]+$') &&
+        data.deliveryAddress is string && data.deliveryAddress.size() >= 2 && data.deliveryAddress.size() <= 300 &&
+        data.serviceType in ['delivery', 'drive_through', 'dine_in'] &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+        data.items[0] is map &&
+        data.items[0].keys().hasAll(['id', 'nameAr', 'price', 'quantity']) &&
+        data.items[0].keys().hasOnly(['id', 'nameAr', 'price', 'quantity']) &&
+        data.items[0].id is string && data.items[0].id.size() <= 128 &&
+        data.items[0].nameAr is string && data.items[0].nameAr.size() <= 120 &&
+        data.items[0].price is number && data.items[0].price >= 0 && data.items[0].price <= 100000 &&
+        data.items[0].quantity is number && data.items[0].quantity >= 1 && data.items[0].quantity <= 100 &&
+        data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 1000000 &&
+        data.hasUnpricedItems is bool &&
+        data.status in ['new', 'preparing', 'out_for_delivery', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'authorName', 'rating', 'comment', 'serviceTag', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorName', 'rating', 'comment', 'serviceTag', 'status', 'createdAt'
+        ]) &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 4 && data.comment.size() <= 600 &&
+        data.serviceTag is string && data.serviceTag.size() >= 1 && data.serviceTag.size() <= 60 &&
+        data.status in ['approved', 'hidden'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 150 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection test document for startup verification
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Restaurant business metadata
+    match /restaurant_info/{infoId} {
+      allow get: if isValidId(infoId);
+      allow list: if true;
+      allow create: if isValidId(infoId) && isAdmin() &&
+        isValidRestaurantInfo(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(infoId) && isAdmin() &&
+        isValidRestaurantInfo(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Digital menu items
+    match /menu_items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isAdmin() &&
+        isValidMenuItem(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isAdmin() &&
+        isValidMenuItem(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameAr', 'descriptionAr', 'category', 'price',
+          'imageUrl', 'featured', 'available', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Customer orders (PII isolated to admins for reads/updates/deletes)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && isAdmin() &&
+        isValidOrder(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Customer reviews (Public can view approved reviews and submit new ones; admins moderate)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().status == 'approved' || isAdmin());
+      allow list: if existing().status == 'approved' || isAdmin();
+      allow create: if isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().status == 'approved' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(reviewId) && isAdmin() &&
+        isValidReview(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'comment', 'rating']);
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // Admin registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isBootstrappedAdmin();
+    }
+  }
+}

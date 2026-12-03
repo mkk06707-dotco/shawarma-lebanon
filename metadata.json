@@ -1,0 +1,6 @@
+{
+  "name": "شاورما لبنان | Shawarma Lebanon",
+  "description": "مطعم شاورما لبنان في كفر الشيخ - طعم لبنان الأصيل في قلب كفر الشيخ، أشهى الشاورما والبيتزا والمأكولات الطازجة مع خدمة التوصيل والطلب من السيارة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

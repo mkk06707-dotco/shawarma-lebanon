@@ -1,0 +1,293 @@
+{
+  "entities": {
+    "RestaurantInfo": {
+      "title": "RestaurantInfo",
+      "description": "Verified business details, contact information, opening hours, and services for Shawarma Lebanon.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Restaurant Arabic name"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Restaurant category"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300,
+          "description": "Full street address in Kafr El Sheikh"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s]+$",
+          "description": "Primary phone number"
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25,
+          "pattern": "^[0-9]+$",
+          "description": "WhatsApp international digits without +"
+        },
+        "openingHours": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Editable opening hours display text"
+        },
+        "rating": {
+          "type": "number",
+          "description": "Overall rating score"
+        },
+        "reviewCount": {
+          "type": "number",
+          "description": "Total verified review count"
+        },
+        "services": {
+          "type": "array",
+          "description": "Available restaurant services"
+        },
+        "lat": {
+          "type": "number",
+          "description": "Map latitude"
+        },
+        "lng": {
+          "type": "number",
+          "description": "Map longitude"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last updated server timestamp"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "address",
+        "phone",
+        "whatsapp",
+        "openingHours",
+        "rating",
+        "reviewCount",
+        "services",
+        "lat",
+        "lng"
+      ]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Digital menu dish item with editable price, category, description, and image.",
+      "type": "object",
+      "properties": {
+        "nameAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Arabic dish name"
+        },
+        "descriptionAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 450,
+          "description": "Arabic dish description"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["shawarma", "pizza", "pasta", "sandwiches", "lebanese", "drinks"],
+          "description": "Menu category slug"
+        },
+        "price": {
+          "type": "number",
+          "description": "Editable price in EGP (0 means unset / set by admin)"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Image path or compressed uploaded image data URL"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether dish appears in featured spotlight"
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether dish is currently available"
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display order priority"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modified server timestamp"
+        }
+      },
+      "required": [
+        "nameAr",
+        "descriptionAr",
+        "category",
+        "price",
+        "imageUrl",
+        "featured",
+        "available",
+        "sortOrder"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer online order record containing PII isolated to admins.",
+      "type": "object",
+      "properties": {
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s]+$"
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["delivery", "drive_through", "dine_in"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered items (max 30)"
+        },
+        "totalPrice": {
+          "type": "number"
+        },
+        "hasUnpricedItems": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "preparing", "out_for_delivery", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerName",
+        "customerPhone",
+        "deliveryAddress",
+        "serviceType",
+        "items",
+        "totalPrice",
+        "hasUnpricedItems",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer review testimonial with star rating and moderation status.",
+      "type": "object",
+      "properties": {
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 600
+        },
+        "serviceTag": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "hidden"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorName",
+        "rating",
+        "comment",
+        "serviceTag",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/restaurant_info/{infoId}": {
+      "schema": { "$ref": "#/entities/RestaurantInfo" },
+      "description": "Public restaurant metadata document (/restaurant_info/main), editable by admins."
+    },
+    "/menu_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Digital menu dishes with editable prices and images."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders; public create with strict validation, read/update/delete restricted to admins."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews; approved reviews publicly readable, public create allowed, moderation restricted to admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin authorization registry."
+    }
+  }
+}
